@@ -1,0 +1,236 @@
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+
+const questions = [
+  {
+    statement: "Drive the same route at the same time every night to maintain a consistent presence.",
+    answer: "don't"
+  },
+  {
+    statement: "Take a moment to stop and observe pedestrian and vehicle traffic, especially in a busy area.",
+    answer: "do"
+  },
+  {
+    statement: "Park your vehicle in a well-lit, visible location, even during a short foot patrol.",
+    answer: "do"
+  },
+  {
+    statement: "Use your personal phone to check social media during a quiet moment of your patrol.",
+    answer: "don't"
+  },
+  {
+    statement: "Rush through your patrol route to finish your shift early.",
+    answer: "don't"
+  },
+  {
+    statement: "Leave your patrol log blank for the night since it was a quiet shift with no incidents.",
+    answer: "don't"
+  },
+  {
+    statement: "Conduct a mix of scheduled and random patrols to keep the pattern unpredictable.",
+    answer: "do"
+  },
+  {
+    statement: "Ignore a broken exterior light in a parking lot, assuming maintenance will handle it.",
+    answer: "don't"
+  },
+  {
+    statement: "Use your vehicle to transport block-off supplies quickly from one area to another as needed.",
+    answer: "do"
+  },
+  {
+    statement: "Maintain a clean and well-maintained vehicle to reflect professionalism.",
+    answer: "do"
+  }
+];
+
+// Define a palette of Tailwind CSS colors for a clean look
+const colors = {
+  primary: '#10B981', // Emerald 500
+  secondary: '#34D399', // Emerald 400
+  correct: '#16A34A', // Green 600
+  incorrect: '#DC2626', // Red 600
+  text: '#1F2937', // Gray 800
+  lightText: '#F9FAFB', // Gray 50
+  background: '#F3F4F6', // Gray 100
+  card: '#FFFFFF', // White
+};
+
+const Quiz = () => {
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [scoreIcons, setScoreIcons] = useState([]); // New state for score icons
+  const [showScore, setShowScore] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [isAnswered, setIsAnswered] = useState(false);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+
+  const handleAnswerClick = (answer) => {
+    if (isAnswered) return;
+    setIsAnswered(true);
+    setSelectedAnswer(answer);
+
+    const isCorrect = questions[currentQuestionIndex].answer === answer;
+    if (isCorrect) {
+      setScore(score + 1);
+      setScoreIcons(prevIcons => [...prevIcons, '🚗']); // Add a car icon for a correct answer
+      setFeedback('Correct!');
+    } else {
+      setFeedback('Incorrect!');
+    }
+
+    setTimeout(() => {
+      setFeedback('');
+      setIsAnswered(false);
+      setSelectedAnswer(null);
+      const nextQuestion = currentQuestionIndex + 1;
+      if (nextQuestion < questions.length) {
+        setCurrentQuestionIndex(nextQuestion);
+      } else {
+        setShowScore(true);
+      }
+    }, 1500);
+  };
+
+  const resetQuiz = () => {
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setScoreIcons([]); // Reset the score icons
+    setShowScore(false);
+    setFeedback('');
+    setIsAnswered(false);
+    setSelectedAnswer(null);
+  };
+
+  const question = questions[currentQuestionIndex];
+  const totalQuestions = questions.length;
+
+  // Animation variants
+  const containerVariants = {
+    hidden: { opacity: 0, scale: 0.8 },
+    visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: 'easeOut' } },
+  };
+
+  const buttonVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: { y: 0, opacity: 1, transition: { duration: 0.3 } },
+  };
+
+  const getButtonClass = (buttonAnswer) => {
+    if (!isAnswered) {
+      // Buttons are clickable
+      return `bg-emerald-500 text-white hover:bg-emerald-600`;
+    }
+    // Buttons are answered
+    if (buttonAnswer === questions[currentQuestionIndex].answer) {
+      return `bg-green-600 text-white cursor-not-allowed`; // Correct answer
+    }
+    if (buttonAnswer === selectedAnswer) {
+      return `bg-red-600 text-white cursor-not-allowed`; // Incorrect answer
+    }
+    return `bg-gray-200 text-gray-500 cursor-not-allowed`; // Unselected wrong answer
+  };
+
+  return (
+    <div
+      className="flex min-h-screen items-center justify-center p-4 bg-gray-100 font-sans"
+      style={{ backgroundColor: colors.background }}
+    >
+      <motion.div
+        className="w-full max-w-2xl bg-white rounded-2xl shadow-xl p-8 md:p-12"
+        style={{ color: colors.text, backgroundColor: colors.card }}
+        initial="hidden"
+        animate="visible"
+        variants={containerVariants}
+      >
+        {/* Score Icons Tally */}
+        <div className="flex justify-center mb-6 min-h-[2rem]">
+          {scoreIcons.map((icon, index) => (
+            <motion.span
+              key={index}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: index * 0.1, duration: 0.3 }}
+              className="text-2xl mx-1"
+            >
+              {icon}
+            </motion.span>
+          ))}
+        </div>
+
+        {showScore ? (
+          <div className="text-center">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Quiz Complete!</h2>
+            <p className="text-xl mb-6">
+              You scored <span className="font-extrabold text-green-600">{score}</span> out of <span className="font-extrabold">{totalQuestions}</span>.
+            </p>
+            <button
+              onClick={resetQuiz}
+              className="bg-emerald-500 text-white font-bold py-3 px-8 rounded-full shadow-lg hover:bg-emerald-600 transition-all duration-300"
+            >
+              Play Again
+            </button>
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentQuestionIndex}
+              initial={{ opacity: 0, x: -50 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 50 }}
+              transition={{ duration: 0.4 }}
+            >
+              <div className="mb-8">
+                <div className="flex justify-between items-center mb-4 text-sm md:text-base text-gray-500">
+                  <p>Question {currentQuestionIndex + 1}/{totalQuestions}</p>
+                  <p>Score: {score}</p>
+                </div>
+                <h2 className="text-2xl md:text-3xl font-bold leading-snug">
+                  {question.statement}
+                </h2>
+              </div>
+              <div className="space-y-4">
+                <motion.button
+                  variants={buttonVariants}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleAnswerClick('do')}
+                  disabled={isAnswered}
+                  className={`w-full py-4 px-6 rounded-xl text-lg font-bold transition-all duration-300 ${getButtonClass('do')}`}
+                >
+                  Do
+                </motion.button>
+                <motion.button
+                  variants={buttonVariants}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleAnswerClick('don\'t')}
+                  disabled={isAnswered}
+                  className={`w-full py-4 px-6 rounded-xl text-lg font-bold transition-all duration-300 ${getButtonClass('don\'t')}`}
+                >
+                  Don't
+                </motion.button>
+              </div>
+              <AnimatePresence>
+                {feedback && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className={`mt-6 text-center text-xl font-bold ${
+                      feedback === 'Correct!' ? 'text-green-600' : 'text-red-600'
+                    }`}
+                  >
+                    {feedback}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
+        )}
+      </motion.div>
+    </div>
+  );
+};
+
+export default Quiz;
